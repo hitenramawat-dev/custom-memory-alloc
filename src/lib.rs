@@ -14,9 +14,28 @@ pub struct PageAloc {}
 
 unsafe impl GlobalAlloc for PageAloc {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+
+        let align_layout = match layout.align_to(max(layout.align(),*PAGE_SIZE)) {
+            Ok(l) => l.pad_to_align(),
+            Err(_) => return core::ptr::null_mut()
+        };
         
+        let addr = unsafe {
+            libc::mmap(
+                core::ptr::null_mut(), 
+                align_layout.size(), 
+                libc::PROT_READ | libc::PROT_WRITE,
+                libc::MAP_PRIVATE | libc::MAP_ANONYMOUS, 
+                -1, 
+                0
+            )
+        };
+
+        addr as _
+
+
     }
-    
+
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
         
     }
