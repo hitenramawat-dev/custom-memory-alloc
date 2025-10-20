@@ -1,5 +1,5 @@
 use lazy_static::lazy_static;
-use core::alloc::{GlobalAlloc,Layout};
+use core::{alloc::{GlobalAlloc,Layout,},cmp::max};
 
 
 lazy_static!(
@@ -33,11 +33,12 @@ unsafe impl GlobalAlloc for PageAloc {
 
         addr as _
 
-
     }
 
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
-        
+        if let Ok(align_layout)  = layout.align_to(max(layout.align(),*PAGE_SIZE))      {
+            unsafe {libc::munmap(ptr as _,align_layout.pad_to_align().size());}
+        }  
     }
 
     unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
